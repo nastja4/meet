@@ -7,7 +7,7 @@ const EventGenresChart = ({ events }) => {
 
   useEffect(() => {
     setData(getData());
-  }, [`${events}`]);
+  }, [events]);
 
   const getData = () => {
     const data = genres.map((genre) => {
@@ -56,7 +56,8 @@ const EventGenresChart = ({ events }) => {
           fill="#2E2EFF" // #8884d8 
           labelLine={false}
           label = {renderCustomizedLabel}
-          outerRadius={100}          
+          outerRadius={100}
+          isAnimationActive={false} // recharts hides the labels when its animation is interrupted
         />
       </PieChart>
     </ResponsiveContainer>    

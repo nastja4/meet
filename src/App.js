@@ -6,7 +6,7 @@ import EventGenresChart from './components/EventGenresChart';
 import { useState, useEffect } from 'react';
 import Welcome from './components/Welcome';
 import { getEvents, extractLocations } from './api';
-import mockData from './mock-data';
+import demoData from './demo-data';
 import { ErrorAlert, InfoAlert, WarningAlert } from './components/Alert';
 
 import './App.css';
@@ -30,30 +30,6 @@ const App = () => {
   const [errorAlert, setErrorAlert] = useState("");
   const [warningAlert, setWarningAlert] = useState("");  
 
-  const fetchData = async (isCurrent) => {
-    let allEvents = mockData;
-    if (mode === "live") {
-      setIsLoading(true);
-      try {
-        allEvents = await getEvents(); // getEvents() is the function from api.js
-      } catch (error) {
-        if (!isCurrent()) return;
-        console.error("Live events could not be loaded:", error);
-        setIsLoading(false);
-        setLiveError(true);
-        setMode("demo"); // show the sample data instead of an empty page
-        return;
-      }
-      if (!allEvents || !isCurrent()) return; // the browser is being redirected to the Google login
-      setIsLoading(false);
-    }
-    const filteredEvents = currentCity === "See all cities" ?
-      allEvents :
-      allEvents.filter(event => event.location === currentCity)
-    setEvents(filteredEvents.slice(0, currentNOE));
-    setAllLocations(extractLocations(allEvents));
-  }
-
   // back to the welcome screen, with the filters reset
   const showWelcome = () => {
     setMode(null);
@@ -74,7 +50,32 @@ const App = () => {
       setWarningAlert("You are currently offline. Some features may not be available")
     }
     let current = true; // ignore a slow response if the user has moved on
-    if (mode) fetchData(() => current);
+
+    const fetchData = async () => {
+      let allEvents = demoData;
+      if (mode === "live") {
+        setIsLoading(true);
+        try {
+          allEvents = await getEvents(); // getEvents() is the function from api.js
+        } catch (error) {
+          if (!current) return;
+          console.error("Live events could not be loaded:", error);
+          setIsLoading(false);
+          setLiveError(true);
+          setMode("demo"); // show the sample data instead of an empty page
+          return;
+        }
+        if (!allEvents || !current) return; // the browser is being redirected to the Google login
+        setIsLoading(false);
+      }
+      const filteredEvents = currentCity === "See all cities" ?
+        allEvents :
+        allEvents.filter(event => event.location === currentCity)
+      setEvents(filteredEvents.slice(0, currentNOE));
+      setAllLocations(extractLocations(allEvents));
+    }
+
+    if (mode) fetchData();
     return () => { current = false; };
   }, [mode, currentCity, currentNOE]); // fetchData() is called whenever there’s a change in the mode, currentCity, currentNOE state
   

@@ -1,4 +1,4 @@
-import mockData from "./mock-data";
+import demoData from "./demo-data";
 
 /* 
  * @param {*} events:
@@ -91,11 +91,11 @@ export const getAccessToken = async () => {
 
 
 /*
- If the app is running on localhost, it returns mock data. Otherwise, it attempts to get an access token, removes the code from the URL, and then fetches events using the obtained access token.
+ If the app is running on localhost, it returns demo data. Otherwise, it attempts to get an access token, removes the code from the URL, and then fetches events using the obtained access token.
  */
 export const getEvents = async () => {
   if (window.location.href.startsWith('http://localhost')) {
-    return mockData;
+    return demoData;
   }  
 
   if (!navigator.onLine) {

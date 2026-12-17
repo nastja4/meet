@@ -89,6 +89,6 @@ describe('Filter events by city', () => {
     // to make sure the city field is updated and events are displayed for the selected city
     const selectedCity = await page.$eval('.city', el => el.value);
     expect(selectedCity).toBe(cityName);
-    expect(eventListItems.length).toBe(17); 
+    expect(eventListItems.length).toBe(3); 
   });
 });
