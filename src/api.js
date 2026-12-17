@@ -77,9 +77,14 @@ export const getAccessToken = async () => {
       );
       const result = await response.json();
       const { authUrl } = result;
-      return (window.location.href = authUrl);
+      window.location.href = authUrl;
+      return null; // the browser is leaving the page
     }
-    return code && getToken(code);
+    // removes the code from the URL first: it works only once, so a reload must not send it again
+    removeQuery();
+    const newToken = await getToken(code);
+    if (!newToken) throw new Error("No access token received");
+    return newToken;
   }
   return accessToken;
 };
@@ -101,15 +106,16 @@ export const getEvents = async () => {
   const token = await getAccessToken();
 
   if (token) {
-    // removes the code from the URL once you’re finished with it
-    removeQuery();
     const url =  "https://mrojxaeew5.execute-api.eu-central-1.amazonaws.com/dev/api/get-events" + "/" + token;
     
     const response = await fetch(url);
+    if (!response.ok) throw new Error(`get-events failed with status ${response.status}`);
     const result = await response.json();
-    if (result) {
+    if (result && result.events) {
       localStorage.setItem("lastEvents", JSON.stringify(result.events));
       return result.events;
-    } else return null; 
+    }
+    throw new Error("No events in the response");
   }
+  return null;
 };

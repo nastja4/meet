@@ -204,7 +204,9 @@ and creating a new GitHub repository with the name "meet".
 ## Usage
 
 1. Launch the application.
-2. Log in into the Google account and grant consent for the app to access and view calendar events retrieved through the Google Calendar API.
+2. Choose how to open the app:
+   - **View the demo:** uses sample data (`src/mock-data.js`) and needs no login.
+   - **Sign in with Google:** grants the app read-only access to public calendar events and loads them through OAuth2, AWS Lambda and the Google Calendar API. If live events are unavailable, the app shows the demo data instead.
 3. Explore the different sections of the application, such as the input box for choosing the city you're interested in, the option to select the number of events to be displayed in a list, and data visualization.
 
 ## Testing
