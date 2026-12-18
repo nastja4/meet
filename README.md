@@ -4,11 +4,13 @@ Meet App shows upcoming web developer events from a Google Calendar. You can fil
 
 **[Open the live app](https://nastja4.github.io/meet/)** (the demo needs no login)
 
-![Start page with the buttons "View the demo" and "Sign in with Google"](docs/start-page.jpg)
+| Start page | Demo without login |
+|---|---|
+| ![Start page with the buttons "View the demo" and "Sign in with Google"](docs/start-page.jpg) | ![Demo with a ring chart of event topics and a chart of events per city](docs/demo.jpg) |
 
-![Demo with a ring chart of event topics and a chart of events per city](docs/demo.jpg)
-
-![Event list for Berlin with the details of one event open](docs/event-details.jpg)
+| Live events after the Google login | Event details |
+|---|---|
+| ![Live events from Google Calendar with 32 events, five topics and 16 cities](docs/live-events.jpg) | ![Event list with the details of one event open](docs/event-details.jpg) |
 
 ## Two ways to use the app
 
