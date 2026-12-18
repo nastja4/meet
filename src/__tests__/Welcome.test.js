@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { getEvents } from '../api';
-import mockData from '../mock-data';
+import demoData from '../demo-data';
 
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
@@ -47,7 +47,7 @@ describe('<Welcome /> screen', () => {
   });
 
   test('shows live events when they load', async () => {
-    getEvents.mockResolvedValue(mockData.slice(0, 3));
+    getEvents.mockResolvedValue(demoData.slice(0, 3));
     await openWelcome();
     await userEvent.click(screen.getByText('Sign in with Google'));
     expect(await screen.findByText(/You are viewing live events/)).toBeInTheDocument();

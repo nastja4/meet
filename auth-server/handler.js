@@ -1,116 +1,84 @@
 'use strict';
 
-const { google } = require("googleapis");
-const calendar = google.calendar("v3");
-const SCOPES = ["https://www.googleapis.com/auth/calendar.events.public.readonly"];
-const { CLIENT_SECRET, CLIENT_ID, CALENDAR_ID } = process.env;
-const redirect_uris = [
-  "https://nastja4.github.io/meet/"
-];
+// Three small AWS Lambda functions (Node.js 24). They use only built-in features,
+// so there is nothing to install: fetch talks directly to the Google APIs.
+const { CLIENT_ID, CLIENT_SECRET, CALENDAR_ID } = process.env;
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events.public.readonly';
+const REDIRECT_URI = 'https://nastja4.github.io/meet/';
 
-const oAuth2Client = new google.auth.OAuth2(
-  CLIENT_ID,
-  CLIENT_SECRET,
-  redirect_uris[0] // we should have only one redirect url in the array, so we’re specifically passing the first element of
-);
+const respond = (statusCode, body) => ({
+  statusCode,
+  headers: {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': 'https://nastja4.github.io',
+  },
+  body: JSON.stringify(body),
+});
+
+// Details go only to the AWS logs. Never send an error from Google to the browser:
+// it can contain the request, including the client secret.
+const fail = (message, details) => {
+  console.error(message, details);
+  return respond(500, { error: message });
+};
 
 
-module.exports.getAuthURL = async () => {  
-  const authUrl = oAuth2Client.generateAuthUrl({
-    access_type: "offline",
-    scope: SCOPES,
+// Returns the address of the Google login page
+module.exports.getAuthURL = async () => {
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    response_type: 'code',
+    scope: SCOPE,
   });
-
-  return {
-    statusCode: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Credentials': true,
-    },
-    body: JSON.stringify({
-      authUrl,
-    }),
-  };
+  return respond(200, { authUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
 };
 
 
+// Exchanges the code from the Google login for an access token
 module.exports.getAccessToken = async (event) => {
-  // Decode authorization code extracted from the URL query
-  const code = decodeURIComponent(`${event.pathParameters.code}`);
-
-  return new Promise((resolve, reject) => {
-    // Exchange authorization code for access token with a “callback” after the exchange,
-    // The callback in this case is an arrow function with the results as parameters: “error” and “response”
-    oAuth2Client.getToken(code, (error, response) => {
-      if (error) {
-        return reject(error);
-      }
-        return resolve(response);
+  try {
+    const response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      body: new URLSearchParams({
+        code: decodeURIComponent(event.pathParameters.code),
+        client_id: CLIENT_ID,
+        client_secret: CLIENT_SECRET,
+        redirect_uri: REDIRECT_URI,
+        grant_type: 'authorization_code',
+      }),
     });
-  })
-    .then((results) => {
-      // Respond with OAuth token 
-      return {
-        statusCode: 200,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Credentials': true,
-        },
-        body: JSON.stringify(results),
-      };
-    })
-      .catch((error) => {
-        // Handle error
-        return {
-          statusCode: 500,
-          body: JSON.stringify(error),
-        };
-    });
+    const result = await response.json();
+    if (!response.ok) return fail('Login failed', result.error);
+    return respond(200, { access_token: result.access_token });
+  } catch (error) {
+    return fail('Login failed', error.message);
+  }
 };
-  
 
+
+// Loads the upcoming events from the public calendar
 module.exports.getCalendarEvents = async (event) => {
-  // get the access token (to gain access to the calendar)
-  const access_token = decodeURIComponent(`${event.pathParameters.access_token}`);
-  // Set the access token as credentials in oAuth2Client
-  oAuth2Client.setCredentials({ access_token }); 
-
-  return new Promise((resolve, reject) => {
-    // method from the Google Calendar API to fetch calendar events based on the provided CALENDAR_ID
-    calendar.events.list(
-      {
-        calendarId: CALENDAR_ID,
-        auth: oAuth2Client,
-        timeMin: new Date().toISOString(),
-        singleEvents: true,
-        orderBy: "startTime",
-      }, (error, response) => {
-        if (error) {
-          return reject(error);
-        }
-          return resolve(response);
-      }
-    );
-  })
-    .then((results) => {
-      // Respond with OAuth token 
-      return {
-        statusCode: 200,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Credentials': true,
-        },        
-        body: JSON.stringify({ events: results.data.items }),
-      };
-    })
-    .catch((error) => {
-      // Handle error
-      return {
-        statusCode: 500,
-        body: JSON.stringify(error),
-      };
+  try {
+    const accessToken = decodeURIComponent(event.pathParameters.access_token);
+    const params = new URLSearchParams({
+      timeMin: new Date().toISOString(),
+      singleEvents: 'true',
+      orderBy: 'startTime',
     });
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    const result = await response.json();
+    if (!response.ok) return fail('Events could not be loaded', result.error?.message);
+
+    // Only the fields the app needs. This leaves out the email address of the event creator.
+    const events = result.items.map(({ id, summary, location, description, status, start, end }) => (
+      { id, summary, location, description, status, start, end }
+    ));
+    return respond(200, { events });
+  } catch (error) {
+    return fail('Events could not be loaded', error.message);
+  }
 };
-
-
-

@@ -1,66 +1,50 @@
-import { ResponsiveContainer, PieChart, Pie, Legend } from "recharts";
-import { useState, useEffect } from 'react';
+import { ResponsiveContainer, PieChart, Pie, Tooltip, Label } from "recharts";
+
+const GENRES = ['React', 'JavaScript', 'Node', 'jQuery', 'Angular'];
+
+const renderLabel = ({ cx, cy, midAngle, outerRadius, percent, name }) => {
+  const angle = -midAngle * Math.PI / 180;
+  const radius = outerRadius + 12;
+  const x = cx + radius * Math.cos(angle);
+  const y = cy + radius * Math.sin(angle);
+
+  return (
+    <text x={x} y={y} fill="#2E2EFF" fontSize={14} textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">
+      {`${name} ${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
 
 const EventGenresChart = ({ events }) => {
-  const [data, setData] = useState([]);
-  const genres = ['React', 'JavaScript', 'Node', 'jQuery', 'Angular'];
+  const data = GENRES
+    .map((name) => ({
+      name,
+      value: events.filter((event) => event.summary.includes(name)).length,
+    }))
+    .filter((genre) => genre.value > 0);
+  const total = data.reduce((sum, genre) => sum + genre.value, 0);
 
-  useEffect(() => {
-    setData(getData());
-  }, [events]);
-
-  const getData = () => {
-    const data = genres.map((genre) => {
-      const filteredEvents = events.filter((event) => event.summary.includes(genre));   
-      
-      return {
-        name: genre, 
-        value: filteredEvents.length 
-      };
-    })
-    return data;
-  };
-
-  const renderCustomizedLabel = ({ cx, cy, midAngle, outerRadius, percent, index }) => {
-    const RADIAN = Math.PI / 180;
-    const radius = outerRadius;
-    const x = cx + radius * Math.cos(-midAngle * RADIAN) * 1.07;
-    const y = cy + radius * Math.sin(-midAngle * RADIAN) * 1.07;
-
-    const fontSize = 11; // setting the font size of the labels
-
-    return percent ? (
-      <text
-        x={x}
-        y={y}
-        fill="#2E2EFF"
-        textAnchor={x > cx ? 'start' : 'end'}
-        dominantBaseline="central"
-      >
-        {`${genres[index]} ${(percent * 100).toFixed(0)}%`}
-      </text>
-    ) : null;
-  };
-
-
-  return (   
+  return (
     <ResponsiveContainer width="99%" height={400}>
-      <PieChart
-        margin={{          
-        left: 30,
-        }}
-      >
-        <Pie 
-          dataKey="value" 
-          data={data} 
-          fill="#2E2EFF" // #8884d8 
+      <PieChart>
+        <Pie
+          dataKey="value"
+          data={data}
+          fill="#2E2EFF"
+          innerRadius="38%"
+          outerRadius="58%"
+          stroke="white"
+          strokeWidth={3}
           labelLine={false}
-          label = {renderCustomizedLabel}
-          outerRadius={100}
+          label={renderLabel}
           isAnimationActive={false} // recharts hides the labels when its animation is interrupted
-        />
+        >
+          {total > 0 ? <Label value={total} position="center" dy={-8} fill="#2E2EFF" fontSize={32} /> : null}
+          {total > 0 ? <Label value={total === 1 ? "event" : "events"} position="center" dy={18} fill="#555" fontSize={14} /> : null}
+        </Pie>
+        <Tooltip />
       </PieChart>
-    </ResponsiveContainer>    
+    </ResponsiveContainer>
   );
 };
 

@@ -1,252 +1,103 @@
-# Meet App 
+# Meet App
 
-Meet App is a serverless, progressive web application (PWA) built with React, following a test-driven development (TDD) approach. The app utilizes the Google Calendar API to fetch upcoming events and offers various features for users to explore and manage events.
+Meet App shows upcoming web developer events from a Google Calendar. You can filter them by city, open the details and explore charts by topic and location. It is a progressive web app (PWA) built with React, with a small serverless backend on AWS Lambda.
 
-App icon:
+**[Open the live app](https://nastja4.github.io/meet/)** (the demo needs no login)
 
-![app icon](https://github.com/nastja4/meet/assets/126527606/d6ac4a62-aecb-4476-a66c-a4f6b2d4b8fa)
+![Start page with the buttons "View the demo" and "Sign in with Google"](docs/start-page.jpg)
 
-Screnshots:
-![Screenshot N1](https://github.com/nastja4/meet/assets/126527606/a5f89bb5-0bae-4c88-bc84-025df6c5ee80)
-![Screenshot N2](https://github.com/nastja4/meet/assets/126527606/324cea32-1ddc-40fd-af80-55bbe802a718)
+![Demo with a ring chart of event topics and a chart of events per city](docs/demo.jpg)
 
-## Table of Contents
+![Event list for Berlin with the details of one event open](docs/event-details.jpg)
 
-- [Features](#features)
-- [User Stories](#user-stories)
-- [Scenarios](#scenarios)
-- [Serverless Functions](#serverless-functions)
-- [Technical Requirements](#technical-requirements)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Testing](#testing)
-- [Deployment](#deployment)
-- [Contributing](#contributing)
+## Two ways to use the app
+
+- **View the demo:** shows sample events (`src/demo-data.js`). No login needed.
+- **Sign in with Google:** loads live events from a public Google Calendar. If they are unavailable, the app shows a message and the demo data instead.
+
+All events, including those in the live calendar, are samples and not real meetups.
 
 ## Features
 
-- Filter events by city.
-- Show/hide event details.
-- Specify the number of events to display.
-- Offline support.
-- Add an app shortcut to the home screen.
-- Display charts visualizing event details.
+- Filter events by city, with suggestions while you type
+- Show and hide event details
+- Choose how many events are displayed
+- Charts for event topics and events per city
+- Works offline with the last loaded live events
+- Can be installed on desktop and mobile
 
-## User Stories
+## How it works
 
-- As a user, I would like to be able to filter events by city so that I can see the list of events that take place in that city.
-- As a user, I would like to be able to show/hide event details so that I can see more/less information about an event.
-- As a user, I would like to be able to specify the number of events I want to view in the app so that I can see more or fewer events in the events list at once.
-- As a user, I would like to be able to use the app when offline so that I can see the events I viewed the last time I was online.
-- As a user, I would like to be able to add the app shortcut to my home screen so that I can open the app faster.
-- As a user, I would like to be able to see a chart showing the upcoming events in each city so that I know what events are organized in which city.
-
-## Scenarios
-
-### Feature 1: Filter Events By City
-
-**Scenario 1:**
-- Given the user hasn't searched for any city,
-- When the user opens the app,
-- Then the user should see a list of upcoming events from all cities.
-
-**Scenario 2:**
-- Given the main page is open,
-- When the user starts typing in the city textbox,
-- Then the user should receive a list of cities (suggestions) that match what they've typed.
-
-**Scenario 3:**
-- Given the user was typing "Berlin" in the city textbox
-- AND the list of suggested cities is showing,
-- When the user selects a city (e.g., "Berlin, Germany") from the list,
-- Then their city should be changed to that city (i.e., "Berlin, Germany")
-- AND the user should receive a list of upcoming events in that city.
-
-### Feature 2: Show/Hide Event Details
-
-**Scenario 1:**
-- Given an event is displayed in the event list,
-- When the user views the event,
-- Then the event details should be collapsed by default.
-
-**Scenario 2:**
-- Given an event with collapsed details,
-- When the user clicks on the event to expand it,
-- Then the user should see the event details.
-
-**Scenario 3:**
-- Given an event with expanded details,
-- When the user clicks on the event to collapse it,
-- Then the user should no longer see the event details.
-
-### Feature 3: Specify Number of Events
-
-**Scenario 1:**
-- Given the user has not specified the number of events to display,
-- When the user opens the app,
-- Then the user should see 32 events in the events list by default.
-
-**Scenario 2:**
-- Given the user is viewing a list of events,
-- When the user selects a different number of events to display (e.g., 10 events),
-- Then the user should see the specified number of events in the events list.
-
-### Feature 4: Use the App When Offline
-
-**Scenario 1:**
-- Given the user is using the app with no internet connection,
-- When the user tries to access event data,
-- Then the app should display cached data from the user's last online session.
-
-**Scenario 2:**
-- Given the user is using the app with no internet connection,
-- When the user attempts to change search settings (e.g., city or number of events),
-- Then the app should display an error message indicating that changes cannot be made offline.
-
-### Feature 5: Add an App Shortcut to the Home Screen
-
-**Scenario 1:**
-- Given the user is using the app on a mobile device,
-- When the user chooses to add the app to their home screen,
-- Then the app should be installed as a shortcut on the user's device home screen.
-
-### Feature 6: Display Charts Visualizing Event Details
-
-**Scenario 1:**
-- Given the user wants to view event statistics,
-- When the user navigates to the event statistics section,
-- Then the app should display a chart showing the number of upcoming events in each city.
-
-## Serverless Functions
-
-Meet App utilizes serverless functions to efficiently handle various backend tasks, including user authentication and fetching event data from the Google Calendar API. In this project, these serverless functions are hosted on AWS Lambda, which is a serverless computing service provided by Amazon Web Services. AWS Lambda allows us to run code without the need to provision or manage servers, making it a convenient choice for serverless architecture in web applications.
-
-Installing Serverless:
+```
+React app (GitHub Pages)
+   │  1. asks for the login page      →  getAuthURL
+   │  2. user signs in at Google
+   │  3. sends the login code         →  getAccessToken     →  Google OAuth2
+   │  4. loads the events             →  getCalendarEvents  →  Google Calendar API
+   ▼
+Event list and charts
 ```
 
-npm install -g serverless # -g flag stands for globally
-```
-Creating a Serverless Service:
-```
+The three functions on the right run on AWS Lambda (`auth-server/handler.js`). They keep the Google client secret on the server, so it never reaches the browser.
 
-# Create a new serverless service/project using aws-nodejs
-serverless create --template aws-nodejs --path auth-server
-# Jump into the newly created directory
-cd auth-server
-# Then create a package.json
-npm init
-# You can simply press the Enter key through all the options here.
-```
-After completing these steps, we get the structure of the new “auth-server” directory:
-```
+## Tech stack
 
-auth-server
-├── .gitignore
-├── handler.js
-├── package.json
-└── serverless.yml
-```
-The handler.js file is where we implement the serverless functions. The serverless.yml file is where we configure them.
+| Area | Tools |
+|---|---|
+| Frontend | React 18, Recharts, Workbox (service worker), Create React App |
+| Backend | AWS Lambda, API Gateway, Node.js 24, Serverless Framework |
+| APIs | Google Calendar API, Google OAuth2 |
+| Tests | Jest, React Testing Library, Cucumber (jest-cucumber), Puppeteer, Node.js test runner |
+| Hosting | GitHub Pages |
+| Monitoring | Atatus |
 
-### Benefits of Serverless Functions
+## Run it locally
 
-- **Simplified Backend**: Our adoption of serverless architecture eliminates the need for traditional backend servers, leading to reduced complexity and minimal maintenance overhead.
-
-- **Scalability**: Serverless functions automatically scale based on user demand, ensuring that the app remains responsive even during traffic spikes.
-
-- **Cost-Effectiveness**: With serverless computing, we only incur costs for the actual compute time utilized. This cost-effective model is particularly advantageous for apps with varying usage patterns.
-
-- **High Availability**: Serverless functions are designed for high availability, guaranteeing that our app remains accessible 24/7.
-
-These serverless functions are indispensable to the seamless operation of Meet App, providing essential backend functionality while allowing us to concentrate on delivering an exceptional user experience.
-
-## Technical Requirements
-
-- React application.
-- TDD development approach.
-- Google Calendar API and OAuth2 authentication.
-- Serverless functions (AWS Lambda preferred) for the authorization server.
-- GitHub repository for code hosting.
-- Cross-browser compatibility (Chrome, Firefox, Safari, Edge, Opera, IE11).
-- Responsive design for various screen sizes.
-- Lighthouse's PWA checklist compliance.
-- Offline support using a service worker.
-- App installation on desktop and mobile home screen.
-- Deployment on GitHub Pages.
-- Alert system using an OOP approach.
-- Data visualization with charts.
-- Test coverage >= 90%.
-- Online performance monitoring tool integration.
-
-## Installation
-
-The Meet App was created using a tool create-react-app (or “CRA”):
-```
-
-npx create-react-app meet --template cra-template-pwa --use-npm
-```
-This command created the project structure within a new “meet” folder.
-
-After running these commands, you should be able to navigate to your app in the browser:
-```
-
+```bash
+git clone https://github.com/nastja4/meet.git
 cd meet
-npm run start
+npm install
+npm start
 ```
 
-This is followed by adding gh-pages to the project’s dev dependencies:
+The app opens at `http://localhost:3000/meet`. On localhost it always uses the demo data, so you need no Google or AWS account.
+
+## Tests
+
+The project was built test-first (TDD). The scenarios are written in Gherkin in `src/features`.
+
+```bash
+# Unit, integration and acceptance tests
+npm test -- --testPathIgnorePatterns EndToEnd
+
+# End-to-end tests: start the app with "npm start" first, then use a second terminal
+npm test -- EndToEnd
+
+# Backend tests (Node.js 24)
+cd auth-server
+npm test
 ```
 
-npm install --save-dev gh-pages
-```
-and creating a new GitHub repository with the name "meet".
+<details>
+<summary>User stories</summary>
 
-## Usage
+- As a user, I would like to filter events by city, so that I can see the events that take place there.
+- As a user, I would like to show and hide event details, so that I can see more or less information.
+- As a user, I would like to choose the number of events, so that I can see more or fewer events at once.
+- As a user, I would like to use the app offline, so that I can see the events I viewed last time.
+- As a user, I would like to add the app to my home screen, so that I can open it faster.
+- As a user, I would like to see charts, so that I know which topics and cities have events.
 
-1. Launch the application.
-2. Choose how to open the app:
-   - **View the demo:** uses sample data (`src/demo-data.js`) and needs no login.
-   - **Sign in with Google:** grants the app read-only access to public calendar events and loads them through OAuth2, AWS Lambda and the Google Calendar API. If live events are unavailable, the app shows the demo data instead.
-3. Explore the different sections of the application, such as the input box for choosing the city you're interested in, the option to select the number of events to be displayed in a list, and data visualization.
-
-## Testing
-
-### Unit and Integration Tests with React Testing Library
-
-We use a testing utility specifically designed for testing React components - React Testing Library - for creating unit and integration tests for our project and a JavaScript testing framework. These tests help ensure that individual components and their interactions work as expected. You can find the test files in the `__tests__` directory.
-You can run your test by inputting the following command in your terminal:
-```
-
-npm run test
-```
-
-### Acceptance Tests with Cucumber and Jest
-
-We've implemented acceptance tests using the Cucumber framework, which is integrated with Jest. These tests are written using Gherkin's "Given, When, Then" syntax, making it easy to describe and validate the expected behavior of our application.
-
-### End-to-End Tests with Puppeteer
-
-End-to-end tests are conducted using Puppeteer. This tool allows us to simulate user interactions within the browser to ensure that our app's user interface functions correctly.
-
-### Continuous Integration and Continuous Delivery (CI/CD)
-
-We've integrated continuous integration and continuous delivery practices into our development process. This helps us ensure that changes to the codebase are continually integrated, tested, and deployed, reducing the risk of introducing bugs or issues.
-
-### App Performance Monitoring
-
-App performance is crucial, and we use Atatus, an Application Performance Management (APM) tool, to monitor the performance and detect errors in our Meet app. This ensures that our app is running smoothly and efficiently.
+</details>
 
 ## Deployment
 
-The app is deployed on GitHub Pages.
+**Frontend:** `npm run deploy` builds the app and publishes it to the `gh-pages` branch.
 
-## Contributing
+**Backend:** the functions need three environment variables: `CLIENT_ID`, `CLIENT_SECRET` and `CALENDAR_ID`. For the Serverless Framework, put them in `auth-server/config.json`. This file is in `.gitignore` and must never be committed.
 
-Contributions to this project are welcome. To contribute, follow these steps:
+## What I would improve next
 
-1. Fork the project.
-2. Create a new branch for your feature: `git checkout -b feature/new-feature`
-3. Commit your changes: `git commit -m 'Add a new feature'`
-4. Push to the branch: `git push origin feature/new-feature`
-5. Submit a pull request for review.
-
+- Move the frontend from Create React App, which is deprecated, to Vite
+- Send the access token in a request header instead of the URL
+- Run the tests automatically with GitHub Actions
